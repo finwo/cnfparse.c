@@ -1,1 +1,2 @@
 include/finwo/cnfparse.h src/cnfparse.h
+include/finwo/cnfparse_registry.h src/cnfparse_registry.h

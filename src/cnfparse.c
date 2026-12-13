@@ -32,7 +32,9 @@ static int cnf_unescape(char c) {
     case '"':  return '"';
     case '\'': return '\'';
     case '0':
+#ifdef CNFPARSE_LOG_ENABLED
       fprintf(stderr, "cnfparse: warning: \\0 becomes '0', not a null byte\n");
+#endif
       return '0';
     default:   return c;
   }
@@ -44,12 +46,15 @@ static int cnf_unescape(char c) {
 void cnf_directive_append(struct cnf_directive *subject, char *value, size_t len) {
   if (!value) value = ""; // len is leading, not value
   char *val = calloc(1, len+1);
+  if (!val) abort();
   memcpy(val, value, len);
   if (!subject->name) {
     subject->name = val;
     return;
   }
-  subject->argv = realloc(subject->argv, (subject->argc + 1) * sizeof(char*));
+  char **argv = realloc(subject->argv, (subject->argc + 1) * sizeof(char*));
+  if (!argv) abort();
+  subject->argv = argv;
   subject->argv[subject->argc++] = val;
 }
 // }}}
@@ -73,7 +78,9 @@ struct cnf_directive * cnf_directive_read(FILE *fd) {
   if (feof(fd)) return NULL;
 
   struct buf *acc = calloc(1, sizeof(struct buf));
+  if (!acc) abort();
   struct cnf_directive *output = calloc(1, sizeof(struct cnf_directive));
+  if (!output) abort();
 
   int state = STATE_BLANK;
   char c;
@@ -107,7 +114,7 @@ struct cnf_directive * cnf_directive_read(FILE *fd) {
             escape = false;
             continue;
           default:
-            buf_append_byte(acc, c);
+            if (buf_append_byte(acc, c) != 0) abort();
             state = STATE_WORD;
             continue;
         }
@@ -126,7 +133,7 @@ struct cnf_directive * cnf_directive_read(FILE *fd) {
         break;
       case STATE_DQUOTE:
         if (escape) {
-          buf_append_byte(acc, cnf_unescape(c));
+          if (buf_append_byte(acc, cnf_unescape(c)) != 0) abort();
           escape = false;
           continue;
         }
@@ -141,16 +148,16 @@ struct cnf_directive * cnf_directive_read(FILE *fd) {
           acc->len = 0;
           continue;
         }
-        buf_append_byte(acc, c);
+        if (buf_append_byte(acc, c) != 0) abort();
         continue;
       case STATE_SQUOTE:
         if (escape) {
           // only \' is an escape inside single quotes; any other backslash stays literal
           if (c == '\'') {
-            buf_append_byte(acc, '\'');
+            if (buf_append_byte(acc, '\'') != 0) abort();
           } else {
-            buf_append_byte(acc, '\\');
-            buf_append_byte(acc, c);
+            if (buf_append_byte(acc, '\\') != 0) abort();
+            if (buf_append_byte(acc, c) != 0) abort();
           }
           escape = false;
           continue;
@@ -166,7 +173,7 @@ struct cnf_directive * cnf_directive_read(FILE *fd) {
           acc->len = 0;
           continue;
         }
-        buf_append_byte(acc, c);
+        if (buf_append_byte(acc, c) != 0) abort();
         continue;
       case STATE_WORD:
         switch(c) {
@@ -185,7 +192,7 @@ struct cnf_directive * cnf_directive_read(FILE *fd) {
             continue;
           default:
             // append char to word
-            buf_append_byte(acc, c);
+            if (buf_append_byte(acc, c) != 0) abort();
             continue;
         }
         break;
@@ -200,7 +207,7 @@ cnf_directive_read_finalize:
   if (acc->len) {
     cnf_directive_append(output, acc->dat, acc->len);
   }
-  buf_clear(acc);
+  if (buf_clear(acc) != 0) abort();
   free(acc);
   if (!output->name) {
     free(output);

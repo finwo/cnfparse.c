@@ -1,17 +1,17 @@
-BIN?=cnfparse_test
-
 LIBS:=
 SRC:=
 INCLUDES:=
 INCLUDES+=-I src
 
 LDFLAGS:=
-CFLAGS?=-Wall -s -O2
+CFLAGS?=-Wall -O2
 
 include lib/.dep/config.mk
 
 SRC+=src/cnfparse.c
-EXAMPLE_SRC:=example.c
+SRC+=src/cnfparse_registry.c
+EXAMPLE_SRCS:=$(wildcard examples/*.c)
+EXAMPLES:=$(EXAMPLE_SRCS:.c=)
 
 OBJ:=$(SRC:.c=.o)
 OBJ:=$(OBJ:.cc=.o)
@@ -23,13 +23,15 @@ LDFLAGS+=$(CFLAGS)
 TESTS:=
 TESTS+=$(patsubst %.c,%,$(wildcard test/*.c))
 
-.PHONY: default
-default: $(BIN) README.md
+.PHONY: default examples
+default: examples README.md
+
+examples: $(EXAMPLES)
 
 .c.o:
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-$(BIN): $(OBJ) $(EXAMPLE_SRC:.c=.o)
+examples/%: examples/%.c $(OBJ)
 	$(CC) $(CFLAGS) $^ -o $@
 
 $(TESTS): $(OBJ) $(TESTS:=.c)
@@ -38,12 +40,13 @@ $(TESTS): $(OBJ) $(TESTS:=.c)
 .PHONY: tests
 tests: $(TESTS) $(OBJ)
 	for test in $(TESTS); do \
+		set -e; \
 		$$test ; \
 	done
 
 .PHONY: clean
 clean:
-	rm -rf $(OBJ) $(TESTS)
+	rm -rf $(OBJ) $(TESTS) $(EXAMPLES)
 
-README.md: src/cnfparse.h
-	stddoc < src/cnfparse.h > README.md
+README.md: README.head.md src/cnfparse.h src/cnfparse_registry.h README.tail.md
+	{ cat README.head.md; stddoc < src/cnfparse.h; stddoc < src/cnfparse_registry.h; cat README.tail.md; } > README.md

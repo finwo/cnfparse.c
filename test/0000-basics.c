@@ -6,12 +6,16 @@
 #include "cnfparse.h"
 
 static FILE *open_string(const char *text) {
-  return fmemopen((void *)text, strlen(text), "r");
+  FILE *fd = tmpfile();
+  if (!fd) return NULL;
+  fwrite(text, 1, strlen(text), fd);
+  rewind(fd);
+  return fd;
 }
 
 void test_empty_file() {
   FILE *fd = open_string("");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("empty file returns NULL", dir == NULL);
   fclose(fd);
@@ -19,7 +23,7 @@ void test_empty_file() {
 
 void test_blank_lines_only() {
   FILE *fd = open_string("\n\n   \t\r\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("blank lines return NULL", dir == NULL);
   fclose(fd);
@@ -27,7 +31,7 @@ void test_blank_lines_only() {
 
 void test_comment_only_line() {
   FILE *fd = open_string("# this is a comment line\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("comment-only line returns NULL", dir == NULL);
   fclose(fd);
@@ -35,7 +39,7 @@ void test_comment_only_line() {
 
 void test_single_word_no_args() {
   FILE *fd = open_string("directive\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("non-empty directive returned", dir != NULL);
   ASSERT_STRING_EQUALS("directive", dir->name);
@@ -46,7 +50,7 @@ void test_single_word_no_args() {
 
 void test_leading_whitespace() {
   FILE *fd = open_string("   \t leading_spaces\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with leading whitespace returned", dir != NULL);
   ASSERT_STRING_EQUALS("leading_spaces", dir->name);
@@ -57,7 +61,7 @@ void test_leading_whitespace() {
 
 void test_trailing_whitespace() {
   FILE *fd = open_string("trailing   \t\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with trailing whitespace returned", dir != NULL);
   ASSERT_STRING_EQUALS("trailing", dir->name);
@@ -68,7 +72,7 @@ void test_trailing_whitespace() {
 
 void test_multiple_space_separated_args() {
   FILE *fd = open_string("add 10.0.0.0/8 via 192.168.1.1\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with args returned", dir != NULL);
   ASSERT_STRING_EQUALS("add", dir->name);
@@ -82,7 +86,7 @@ void test_multiple_space_separated_args() {
 
 void test_multiple_spaces_between_args() {
   FILE *fd = open_string("   del    10.1.0.0/16\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with extra spaces returned", dir != NULL);
   ASSERT_STRING_EQUALS("del", dir->name);
@@ -94,7 +98,7 @@ void test_multiple_spaces_between_args() {
 
 void test_quoted_double_args() {
   FILE *fd = open_string("set note \"hello world\" and \"foo bar\"\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with quoted args returned", dir != NULL);
   ASSERT_STRING_EQUALS("set", dir->name);
@@ -103,12 +107,13 @@ void test_quoted_double_args() {
   ASSERT_STRING_EQUALS("hello world", dir->argv[1]);
   ASSERT_STRING_EQUALS("and", dir->argv[2]);
   ASSERT_STRING_EQUALS("foo bar", dir->argv[3]);
+  cnf_directive_free(dir);
   fclose(fd);
 }
 
 void test_quoted_single_args() {
   FILE *fd = open_string("op 'single quoted'\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with single-quoted arg returned", dir != NULL);
   ASSERT_STRING_EQUALS("op", dir->name);
@@ -120,7 +125,7 @@ void test_quoted_single_args() {
 
 void test_escaped_quote_in_double() {
   FILE *fd = open_string("op arg \"a \\\" b\"\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with escaped quote returned", dir != NULL);
   ASSERT_STRING_EQUALS("op", dir->name);
@@ -133,7 +138,7 @@ void test_escaped_quote_in_double() {
 
 void test_escaped_newline_in_double_quotes() {
   FILE *fd = open_string("op \"a\\nb\"\n"); // config text: op "a\nb"
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with escaped newline returned", dir != NULL);
   ASSERT_STRING_EQUALS("op", dir->name);
@@ -145,7 +150,7 @@ void test_escaped_newline_in_double_quotes() {
 
 void test_escaped_tab_cr_in_double_quotes() {
   FILE *fd = open_string("op \"a\\tb\\rc\"\n"); // config text: op "a\tb\rc"
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with escaped tab/cr returned", dir != NULL);
   ASSERT_EQUALS(1, dir->argc);
@@ -156,7 +161,7 @@ void test_escaped_tab_cr_in_double_quotes() {
 
 void test_escaped_backslash_in_double_quotes() {
   FILE *fd = open_string("op \"a\\\\b\"\n"); // config text: op "a\\b"
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with escaped backslash returned", dir != NULL);
   ASSERT_EQUALS(1, dir->argc);
@@ -167,7 +172,7 @@ void test_escaped_backslash_in_double_quotes() {
 
 void test_unknown_escape_kept_verbatim() {
   FILE *fd = open_string("op \"a\\zb\"\n"); // config text: op "a\zb"
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with unknown escape returned", dir != NULL);
   ASSERT_EQUALS(1, dir->argc);
@@ -178,7 +183,7 @@ void test_unknown_escape_kept_verbatim() {
 
 void test_null_escape_becomes_zero() {
   FILE *fd = open_string("op \"a\\0b\"\n"); // config text: op "a\0b"
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with null escape returned", dir != NULL);
   ASSERT_EQUALS(1, dir->argc);
@@ -189,7 +194,7 @@ void test_null_escape_becomes_zero() {
 
 void test_single_quotes_keep_backslash_literal() {
   FILE *fd = open_string("op 'a\\nb'\n"); // config text: op 'a\nb'
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with literal backslash in single quotes returned", dir != NULL);
   ASSERT_EQUALS(1, dir->argc);
@@ -200,7 +205,7 @@ void test_single_quotes_keep_backslash_literal() {
 
 void test_escaped_single_quote_in_single_quotes() {
   FILE *fd = open_string("op 'it\\'s'\n"); // config text: op 'it\'s'
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with escaped single quote returned", dir != NULL);
   ASSERT_EQUALS(1, dir->argc);
@@ -211,7 +216,7 @@ void test_escaped_single_quote_in_single_quotes() {
 
 void test_empty_double_quote_first_token() {
   FILE *fd = open_string("\"\" foo\n"); // config text: "" foo
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with empty first token returned", dir != NULL);
   ASSERT_STRING_EQUALS("", dir->name);
@@ -223,7 +228,7 @@ void test_empty_double_quote_first_token() {
 
 void test_empty_double_quote_alone() {
   FILE *fd = open_string("\"\"\n"); // config text: ""
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with only an empty token returned", dir != NULL);
   ASSERT_STRING_EQUALS("", dir->name);
@@ -234,7 +239,7 @@ void test_empty_double_quote_alone() {
 
 void test_hash_in_quoted_string() {
   FILE *fd = open_string("set note \"a # b\"\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive with hash in quotes returned", dir != NULL);
   ASSERT_STRING_EQUALS("set", dir->name);
@@ -247,7 +252,7 @@ void test_hash_in_quoted_string() {
 
 void test_trailing_comment() {
   FILE *fd = open_string("op arg # trailing comment\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive before trailing comment returned", dir != NULL);
   ASSERT_STRING_EQUALS("op", dir->name);
@@ -259,7 +264,7 @@ void test_trailing_comment() {
 
 void test_comment_no_space() {
   FILE *fd = open_string("route 172.16.0.0/12 #comment with no space\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive before tight comment returned", dir != NULL);
   ASSERT_STRING_EQUALS("route", dir->name);
@@ -271,7 +276,7 @@ void test_comment_no_space() {
 
 void test_multiple_directives_sequence() {
   FILE *fd = open_string("first one\nsecond two three\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
 
   struct cnf_directive *d1 = cnf_directive_read(fd);
   ASSERT("first directive returned", d1 != NULL);
@@ -295,7 +300,7 @@ void test_multiple_directives_sequence() {
 
 void test_blank_lines_between_directives() {
   FILE *fd = open_string("\n\nfirst arg\n\n\nsecond\n");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
 
   struct cnf_directive *d1 = cnf_directive_read(fd);
   ASSERT("directive after blank lines returned", d1 != NULL);
@@ -314,7 +319,7 @@ void test_blank_lines_between_directives() {
 
 void test_no_trailing_newline() {
   FILE *fd = open_string("final one two three");
-  ASSERT("fmemopen succeeds", fd != NULL);
+  ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *dir = cnf_directive_read(fd);
   ASSERT("directive without trailing newline returned", dir != NULL);
   ASSERT_STRING_EQUALS("final", dir->name);
