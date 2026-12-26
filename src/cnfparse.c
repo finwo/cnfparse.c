@@ -133,7 +133,7 @@ struct cnf_directive * cnf_directive_read(FILE *fd) {
         break;
       case STATE_DQUOTE:
         if (escape) {
-          if (buf_append_byte(acc, cnf_unescape(c)) != 0) abort();
+          if (buf_append_byte(acc, (char)cnf_unescape(c)) != 0) abort();
           escape = false;
           continue;
         }
