@@ -44,6 +44,118 @@ struct cnf_directive {
 
 </details>
 
+### Errors
+
+<details>
+  <summary>cnf_errno</summary>
+
+  Process-global error number, set by the public entry points
+  (`cnf_directive_read`, `cnf_registry_register`, `cnf_registry_parse`)
+  and cleared on entry to each of them. Handlers signal failure by
+  leaving it set, typically from their own failed `cnf_directive_read`;
+  `cnf_registry_parse` checks it after every handler call and never
+  clears it between loop iterations.
+
+  A `NULL` return from a pointer-returning function means EOF when
+  `cnf_errno` is 0, and an error when it is non-zero:
+
+  - `ENOMEM`: an allocation failed
+  - `E2BIG`: a budget was exceeded (see Budgets)
+  - `EINVAL`: an unexpected buffer error
+
+  On error any partial state has already been freed by the library. Not
+  thread-safe.
+
+```C
+extern int cnf_errno;
+```
+
+</details>
+<details>
+  <summary>cnf_errmsg</summary>
+
+  Process-global static error description paired with `cnf_errno`, or
+  `NULL` when there is no error. Owned by the library; do not free. Not
+  thread-safe.
+
+```C
+extern const char *cnf_errmsg;
+```
+
+</details>
+
+### Budgets
+
+<details>
+  <summary>cnf_max_arg_len</summary>
+
+  Process-global cap on the accumulated bytes of a single directive
+  element, name or argument, counted after unescaping; `0` means
+  unlimited. Breaching the cap fails the call with `E2BIG`. Not
+  thread-safe.
+
+```C
+extern size_t cnf_max_arg_len;
+```
+
+</details>
+<details>
+  <summary>cnf_max_argc</summary>
+
+  Process-global cap on the number of argv entries per directive; the
+  name is not an argv entry and is not counted; `0` means unlimited.
+  Breaching the cap fails the call with `E2BIG`. Not thread-safe.
+
+```C
+extern size_t cnf_max_argc;
+```
+
+</details>
+<details>
+  <summary>cnf_max_octets</summary>
+
+  Process-global cap on the input bytes consumed per public call; `0`
+  means unlimited. Inside `cnf_registry_parse` it bounds each internal
+  `cnf_directive_read`, not the whole stream; stream-wide caps remain
+  the consumer's job. Breaching the cap fails the call with `E2BIG`. Not
+  thread-safe.
+
+```C
+extern size_t cnf_max_octets;
+```
+
+</details>
+
+### Allocator
+
+<details>
+  <summary>cnf_set_allocator(calloc, realloc, strdup, free)</summary>
+
+  Installs allocator hooks governing every allocation and free cnfparse
+  performs, including `cnf_directive_free` and `cnf_registry_free`. Each
+  slot is independent: a `NULL` slot selects the libc default, and
+  passing all `NULL` restores fully default behavior.
+
+  Process-global, not thread-safe. Do not swap allocators while
+  directives parsed under a different allocator are still retained.
+
+  When a custom `realloc` or `free` hook is installed, each
+  `cnf_directive_read` call saves buf's current allocator with
+  `buf_get_allocator`, temporarily installs cnfparse's pair with
+  `buf_set_allocator` for the duration of the call, and restores the
+  saved pair on every exit path. When no custom `realloc` or `free` hook
+  is installed, cnfparse never touches buf's allocator, so an
+  application's own `buf_set_allocator` settings are never overridden by
+  merely using cnfparse.
+
+```C
+void cnf_set_allocator(void *(*calloc)(size_t, size_t),
+   void *(*realloc)(void*, size_t), char *(*strdup)(const char*),
+   void (*free)(void*));
+```
+
+</details>
+
 ### Methods
 
 <details>
@@ -59,7 +171,10 @@ void cnf_directive_free(struct cnf_directive *subject);
 <details>
   <summary>cnf_directive_read(fd)</summary>
 
-  Returns a single directive (or NULL) from the file descriptor.
+  Returns a single directive from the file descriptor. `NULL` means EOF
+  when `cnf_errno` is 0, or an error when it is non-zero: `ENOMEM` when
+  an allocation failed, `E2BIG` when a budget was exceeded. On error any
+  partial directive has already been freed.
 
   Arguments are separated by whitespace. Double-quoted strings may contain
   spaces and support the escapes `\n`, `\t`, `\r`, `\\`, `\"` and `\'`;
@@ -78,8 +193,10 @@ Registry API
 
 A registry maps directive names to handlers and parses a file by
 dispatching them through that table. Names are matched with `strcasecmp`.
-There is no global state and no error concept: failures are the consumer's
-data, and OOM aborts.
+Errors are reported through the process-global `cnf_errno` and
+`cnf_errmsg` documented in `cnfparse.h`; there is no other hidden global
+state, and that error state is not thread-safe. Allocation failures no
+longer abort.
 
 
 ### Types
@@ -94,6 +211,11 @@ data, and OOM aborts.
   re-dispatched, returning NULL lets the cnf_registry_parse loop read the
   next directive from the stream. Returning a directive of your own name
   loops forever, don't.
+
+  A handler signals failure by leaving `cnf_errno` set, typically from a
+  failed `cnf_directive_read`, paired with returning NULL; errors must be
+  paired with a NULL return. cnf_registry_parse then frees the directive
+  it passed in, stops the loop and returns NULL with the error preserved.
 
 ```C
 typedef struct cnf_directive *(*cnf_directive_fn)(FILE *fd,
@@ -158,7 +280,9 @@ void cnf_registry_free(struct cnf_registry *reg);
 
   Maps a directive name to a handler; the name is copied. Names are
   compared with `strcasecmp`, duplicates keep the first registration and
-  warn if logging is enabled.
+  warn if logging is enabled. On allocation failure the registry is left
+  unchanged and `cnf_errno` is set (`ENOMEM`); a duplicate keeps the
+  first registration with `cnf_errno` 0.
 
 ```C
 void cnf_registry_register(struct cnf_registry *reg, const char *name,
@@ -170,9 +294,16 @@ void cnf_registry_register(struct cnf_registry *reg, const char *name,
   <summary>cnf_registry_parse(reg, fd, udata_parse)</summary>
 
   Reads directives from fd and dispatches them until one is not supported,
-  which is returned to the caller; NULL at EOF. Dispatched directives are
-  freed by the loop, return directives are re-dispatched. udata_parse is
-  passed unchanged to every handler of this call.
+  which is returned to the caller. Dispatched directives are freed by the
+  loop, return directives are re-dispatched. udata_parse is passed
+  unchanged to every handler of this call.
+
+  A NULL return means EOF when `cnf_errno` is 0, or an error when it is
+  non-zero: the parse stopped, the directive handed to the failing
+  handler and any partial state have been freed. A handler error
+  (`cnf_errno` left set by the handler) ends the parse with that error
+  preserved. Budgets apply to each internal `cnf_directive_read`, so
+  `cnf_max_octets` bounds every single read, not the whole stream.
 
 ```C
 struct cnf_directive *cnf_registry_parse(struct cnf_registry *reg, FILE *fd,
