@@ -56,6 +56,9 @@ struct cnf_directive {
 ///   - `ENOMEM`: an allocation failed
 ///   - `E2BIG`: a budget was exceeded (see Budgets)
 ///   - `EINVAL`: an unexpected buffer error
+///   - `EPROTO`: the tokenizer state machine reached an impossible state; an
+///     internal invariant violation, unreachable via input under the current
+///     machine
 ///
 ///   On error any partial state has already been freed by the library. Not
 ///   thread-safe.

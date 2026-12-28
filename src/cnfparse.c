@@ -27,6 +27,7 @@ const char *cnf_errmsg = NULL;
 size_t cnf_max_arg_len = 0;
 size_t cnf_max_argc = 0;
 size_t cnf_max_octets = 0;
+int cnf_test_state = 0;
 // }}}
 // allocator statics {{{
 static void *(*_cnf_calloc)(size_t,size_t) = calloc;
@@ -189,6 +190,7 @@ struct cnf_directive * cnf_directive_read(FILE *fd) {
       cnf_fail(E2BIG, "octet budget exceeded");
       goto cnf_directive_read_error;
     }
+    if (cnf_test_state) state = cnf_test_state;
 
     switch(state) {
       case STATE_BLANK:
@@ -309,8 +311,8 @@ struct cnf_directive * cnf_directive_read(FILE *fd) {
         }
         break;
       default:
-        fprintf(stderr, "Invalid state: %d\n", state);
-        exit(1);
+        cnf_fail(EPROTO, "internal state error");
+        goto cnf_directive_read_error;
     }
 
   }
