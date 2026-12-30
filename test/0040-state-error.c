@@ -16,7 +16,7 @@ static FILE *open_string(const char *text) {
   return fd;
 }
 
-void test_invalid_state_reports_eproto(void) {
+static void test_invalid_state_reports_eproto(void) {
   ASSERT("test seam is disabled by default", cnf_test_state == 0);
 
   FILE *fd = open_string("anything goes\n");
@@ -29,7 +29,7 @@ void test_invalid_state_reports_eproto(void) {
   fclose(fd);
 }
 
-void test_no_lasting_corruption(void) {
+static void test_no_lasting_corruption(void) {
   FILE *fd = open_string("clean input\n");
   ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *directive = cnf_directive_read(fd);
@@ -42,7 +42,7 @@ void test_no_lasting_corruption(void) {
   fclose(fd);
 }
 
-void test_eof_still_clean(void) {
+static void test_eof_still_clean(void) {
   FILE *fd = open_string("x\n");
   ASSERT("open_string succeeds", fd != NULL);
   struct cnf_directive *directive = cnf_directive_read(fd);
@@ -53,7 +53,7 @@ void test_eof_still_clean(void) {
   fclose(fd);
 }
 
-void test_process_reached_the_end(void) {
+static void test_process_reached_the_end(void) {
   ASSERT("process reached the end", 1);
 }
 

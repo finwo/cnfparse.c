@@ -74,7 +74,7 @@ static struct cnf_directive *block_wrapper(FILE *fd,
   return cnf_registry_parse((struct cnf_registry *)udata_reg, fd, udata_parse);
 }
 
-void test_flat_dispatch_order(void) {
+static void test_flat_dispatch_order(void) {
   struct cnf_registry registry;
   struct parse_log log = { .count = 0 };
   cnf_registry_init(&registry);
@@ -96,7 +96,7 @@ void test_flat_dispatch_order(void) {
   cnf_registry_free(&registry);
 }
 
-void test_unknown_directive_returned(void) {
+static void test_unknown_directive_returned(void) {
   struct cnf_registry registry;
   struct parse_log log = { .count = 0 };
   cnf_registry_init(&registry);
@@ -116,7 +116,7 @@ void test_unknown_directive_returned(void) {
   cnf_registry_free(&registry);
 }
 
-void test_handoff_redispatch(void) {
+static void test_handoff_redispatch(void) {
   struct cnf_registry registry;
   struct parse_log log = { .count = 0 };
   cnf_registry_init(&registry);
@@ -135,7 +135,7 @@ void test_handoff_redispatch(void) {
   cnf_registry_free(&registry);
 }
 
-void test_handoff_unknown(void) {
+static void test_handoff_unknown(void) {
   struct cnf_registry registry;
   struct parse_log log = { .count = 0 };
   cnf_registry_init(&registry);
@@ -153,7 +153,7 @@ void test_handoff_unknown(void) {
   cnf_registry_free(&registry);
 }
 
-void test_wrapper_subregistry(void) {
+static void test_wrapper_subregistry(void) {
   struct cnf_registry registry;
   struct parse_log log = { .count = 0 };
   cnf_registry_init(&registry);
@@ -181,7 +181,7 @@ void test_wrapper_subregistry(void) {
   cnf_registry_free(&block_registry);
 }
 
-void test_strcasecmp_matching(void) {
+static void test_strcasecmp_matching(void) {
   struct cnf_registry registry;
   struct parse_log log = { .count = 0 };
   cnf_registry_init(&registry);
@@ -197,7 +197,7 @@ void test_strcasecmp_matching(void) {
   cnf_registry_free(&registry);
 }
 
-void test_duplicate_registration(void) {
+static void test_duplicate_registration(void) {
   struct cnf_registry registry;
   struct parse_log log = { .count = 0 };
   cnf_registry_init(&registry);
@@ -215,7 +215,7 @@ void test_duplicate_registration(void) {
   cnf_registry_free(&registry);
 }
 
-void test_live_registration(void) {
+static void test_live_registration(void) {
   struct cnf_registry registry;
   struct live_parse live;
   cnf_registry_init(&registry);

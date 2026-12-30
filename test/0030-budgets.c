@@ -40,7 +40,7 @@ static struct cnf_directive *alpha_handler(FILE *fd,
   return NULL;
 }
 
-void test_arg_len_budget(void) {
+static void test_arg_len_budget(void) {
   reset_budgets();
   cnf_max_arg_len = 4;
 
@@ -76,7 +76,7 @@ void test_arg_len_budget(void) {
   reset_budgets();
 }
 
-void test_argc_budget(void) {
+static void test_argc_budget(void) {
   reset_budgets();
   cnf_max_argc = 2;
 
@@ -101,7 +101,7 @@ void test_argc_budget(void) {
   reset_budgets();
 }
 
-void test_octet_budget(void) {
+static void test_octet_budget(void) {
   reset_budgets();
   cnf_max_octets = 4;
 
@@ -123,7 +123,7 @@ void test_octet_budget(void) {
   reset_budgets();
 }
 
-void test_defaults_are_unlimited(void) {
+static void test_defaults_are_unlimited(void) {
   reset_budgets();
 
   char line[512];
@@ -163,7 +163,7 @@ void test_defaults_are_unlimited(void) {
   reset_budgets();
 }
 
-void test_registry_octet_budget(void) {
+static void test_registry_octet_budget(void) {
   reset_budgets();
   cnf_max_octets = 8;
 

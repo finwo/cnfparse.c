@@ -96,7 +96,7 @@ static struct cnf_directive *inner_read_handler(FILE *fd,
   return cnf_directive_read(fd);
 }
 
-void test_read_oom_sweep(void) {
+static void test_read_oom_sweep(void) {
   cnf_set_allocator(oom_calloc, oom_realloc, oom_strdup, oom_free);
 
   int k = 0;
@@ -139,7 +139,7 @@ void test_read_oom_sweep(void) {
   cnf_set_allocator(NULL, NULL, NULL, NULL);
 }
 
-void test_register_oom_sweep(void) {
+static void test_register_oom_sweep(void) {
   cnf_set_allocator(oom_calloc, oom_realloc, oom_strdup, oom_free);
 
   struct cnf_registry probe;
@@ -186,7 +186,7 @@ void test_register_oom_sweep(void) {
   cnf_set_allocator(NULL, NULL, NULL, NULL);
 }
 
-void test_handler_error_surfaces(void) {
+static void test_handler_error_surfaces(void) {
   cnf_set_allocator(oom_calloc, oom_realloc, oom_strdup, oom_free);
 
   int k1 = 0;
@@ -225,7 +225,7 @@ void test_handler_error_surfaces(void) {
 static void *sentinel_realloc(void *p, size_t s) { return realloc(p, s); }
 static void sentinel_free(void *p) { free(p); }
 
-void test_buf_allocator_preserved(void) {
+static void test_buf_allocator_preserved(void) {
   void *(*saved_realloc)(void*, size_t) = NULL;
   void (*saved_free)(void*) = NULL;
   buf_get_allocator(&saved_realloc, &saved_free);
@@ -251,7 +251,7 @@ void test_buf_allocator_preserved(void) {
   cnf_set_allocator(NULL, NULL, NULL, NULL);
 }
 
-void test_reset_on_success(void) {
+static void test_reset_on_success(void) {
   cnf_set_allocator(oom_calloc, oom_realloc, oom_strdup, oom_free);
 
   FILE *fd = open_string("alpha\n");
@@ -289,7 +289,7 @@ void test_reset_on_success(void) {
   cnf_set_allocator(NULL, NULL, NULL, NULL);
 }
 
-void test_process_reached_the_end(void) {
+static void test_process_reached_the_end(void) {
   cnf_set_allocator(oom_calloc, oom_realloc, oom_strdup, oom_free);
   ASSERT("process reached the end", 1);
   cnf_set_allocator(NULL, NULL, NULL, NULL);
