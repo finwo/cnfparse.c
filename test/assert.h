@@ -173,13 +173,13 @@ int tap_passes = 0;
 int tap_fails = 0;
 const char *tap_current_name = NULL;
 
-void tap_execute(const char* name, void (*test_function)()) {
+static inline void tap_execute(const char* name, void (*test_function)(void)) {
   tap_current_name = name;
   printf("# %s\n", name);
   test_function();
 }
 
-int tap_assert(const char* file, int line, const char* msg, const char* expression, int pass) {
+static inline int tap_assert(const char* file, int line, const char* msg, const char* expression, int pass) {
   tap_asserts++;
 
   if (pass) {
@@ -211,7 +211,7 @@ int tap_assert(const char* file, int line, const char* msg, const char* expressi
   return pass;
 }
 
-int tap_report(void) {
+static inline int tap_report(void) {
 #ifndef REPORT_SILENT
   printf(
     "1..%d\n"
