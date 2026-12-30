@@ -182,7 +182,7 @@ struct cnf_directive * cnf_directive_read(FILE *fd) {
   size_t octets = 0;
   int state = STATE_BLANK;
   char c;
-  bool escape;
+  bool escape = false;
 
   while(!feof(fd)) {
     if (!fread(&c, sizeof(char), 1, fd)) break;
