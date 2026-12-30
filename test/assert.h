@@ -180,6 +180,12 @@ static inline void tap_execute(const char* name, void (*test_function)(void)) {
 }
 
 static inline int tap_assert(const char* file, int line, const char* msg, const char* expression, int pass) {
+#ifdef ASSERT_SILENT
+  (void) file;
+  (void) line;
+  (void) msg;
+  (void) expression;
+#endif
   tap_asserts++;
 
   if (pass) {
@@ -206,8 +212,8 @@ static inline int tap_assert(const char* file, int line, const char* msg, const 
       file, line, tap_current_name,
       expression
     );
-  }
 #endif
+  }
   return pass;
 }
 
