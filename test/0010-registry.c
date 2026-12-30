@@ -198,11 +198,13 @@ static void test_strcasecmp_matching(void) {
 }
 
 static void test_duplicate_registration(void) {
+  char udata_first[] = "first";
+  char udata_second[] = "second";
   struct cnf_registry registry;
   struct parse_log log = { .count = 0 };
   cnf_registry_init(&registry);
-  cnf_registry_register(&registry, "foo", record_handler, "first");
-  cnf_registry_register(&registry, "FOO", record_handler, "second");
+  cnf_registry_register(&registry, "foo", record_handler, udata_first);
+  cnf_registry_register(&registry, "FOO", record_handler, udata_second);
   ASSERT_EQUALS(1, registry.count);
 
   FILE *fd = open_string("foo\n");
