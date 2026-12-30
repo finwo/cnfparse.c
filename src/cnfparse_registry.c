@@ -11,14 +11,7 @@ extern "C" {
 // }}}
 // includes/local {{{
 #include "cnfparse_registry.h"
-// }}}
-
-// declarations/internal {{{
-extern void cnf_ok(void);
-extern void cnf_fail(int err, const char *msg);
-extern void *cnf_hook_realloc(void *p, size_t s);
-extern char *cnf_hook_strdup(const char *s);
-extern void cnf_hook_free(void *p);
+#include "cnfparse_internal.h"
 // }}}
 
 #define CNF_REGISTRY_CAPACITY_INITIAL 8

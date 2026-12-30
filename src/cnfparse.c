@@ -13,6 +13,7 @@ extern "C" {
 // }}}
 // includes/local {{{
 #include "cnfparse.h"
+#include "cnfparse_internal.h"
 // }}}
 
 #define STATE_BLANK   0
@@ -64,7 +65,7 @@ void cnf_fail(int err, const char *msg) {
 }
 // }}}
 // cnf_hook_calloc(n,s) {{{
-void *cnf_hook_calloc(size_t n, size_t s) {
+static void *cnf_hook_calloc(size_t n, size_t s) {
   return _cnf_calloc(n, s);
 }
 // }}}
@@ -106,7 +107,7 @@ static int cnf_unescape(char c) {
 
 // cnf_directive_append(subject,value,len) {{{
 // caller frees
-void cnf_directive_append(struct cnf_directive *subject, char *value, size_t len) {
+static void cnf_directive_append(struct cnf_directive *subject, char *value, size_t len) {
   if (!value) value = ""; // len is leading, not value
   if (!subject->name) {
     char *val = cnf_hook_calloc(1, len+1);
