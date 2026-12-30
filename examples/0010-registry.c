@@ -107,7 +107,7 @@ static struct cnf_directive *dns_handler(FILE *fd,
 }
 // }}}
 
-void usage(char *argv0) {
+static void usage(char *argv0) {
   printf("Usage:\n");
   printf("  %s --config <path>\n", argv0);
   printf("  %s --config=<path>\n", argv0);
