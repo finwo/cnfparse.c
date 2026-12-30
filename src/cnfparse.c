@@ -107,7 +107,7 @@ static int cnf_unescape(char c) {
 
 // cnf_directive_append(subject,value,len) {{{
 // caller frees
-static void cnf_directive_append(struct cnf_directive *subject, char *value, size_t len) {
+static void cnf_directive_append(struct cnf_directive *subject, const char *value, size_t len) {
   if (!value) value = ""; // len is leading, not value
   if (!subject->name) {
     char *val = cnf_hook_calloc(1, len+1);
