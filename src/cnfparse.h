@@ -169,10 +169,12 @@ void cnf_directive_free(struct cnf_directive *subject);
 ///   an allocation failed, `E2BIG` when a budget was exceeded. On error any
 ///   partial directive has already been freed.
 ///
-///   Arguments are separated by whitespace. Double-quoted strings may contain
-///   spaces and support the escapes `\n`, `\t`, `\r`, `\\`, `\"` and `\'`;
-///   unknown escapes keep the character verbatim, and `\0` becomes a literal
-///   `0` (with a warning on stderr, unless logging is disabled).
+///   Arguments are separated by whitespace. A backslash directly before a
+///   newline continues the line (interfaces(5) line continuation), in any
+///   context including quoted strings and comments. Double-quoted strings may
+///   contain spaces and support the escapes `\n`, `\t`, `\r`, `\\`, `\"` and
+///   `\'`; unknown escapes keep the character verbatim, and `\0` becomes a
+///   literal `0` (with a warning on stderr, unless logging is disabled).
 ///   Single-quoted strings are literal except for `\'`.
 ///<C
 struct cnf_directive * cnf_directive_read(FILE *fd);

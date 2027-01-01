@@ -164,6 +164,15 @@ static void cnf_acc_byte(struct buf *acc, char c) {
   else if (rc != 0) cnf_fail(EINVAL, "buffer error");
 }
 // }}}
+// cnf_join_continued(fd) {{{
+// interfaces(5): strip backslash-newline at buffer level (config.c read_line)
+static bool cnf_join_continued(FILE *fd) {
+  int next = fgetc(fd);
+  if (next == '\n') return true;
+  if (next != EOF) ungetc(next, fd);
+  return false;
+}
+// }}}
 // cnf_directive_read(fd) {{{
 struct cnf_directive * cnf_directive_read(FILE *fd) {
   cnf_ok();
@@ -197,6 +206,12 @@ struct cnf_directive * cnf_directive_read(FILE *fd) {
       goto cnf_directive_read_error;
     }
     if (cnf_test_state) state = cnf_test_state;
+
+    if (c == '\\' && cnf_join_continued(fd)) {
+      octets++;
+      escape = false;
+      continue;
+    }
 
     switch(state) {
       case STATE_BLANK:
@@ -310,7 +325,6 @@ struct cnf_directive * cnf_directive_read(FILE *fd) {
             }
             continue;
           default:
-            // append char to word
             cnf_acc_byte(acc, c);
             if (cnf_errno) goto cnf_directive_read_error;
             continue;
